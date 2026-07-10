@@ -26,6 +26,7 @@ import sn.gestionimmobiliere.backend.billing.domain.PaymentMethod;
 import sn.gestionimmobiliere.backend.billing.domain.RentCharge;
 import sn.gestionimmobiliere.backend.billing.infrastructure.PaymentRepository;
 import sn.gestionimmobiliere.backend.billing.infrastructure.RentChargeRepository;
+import sn.gestionimmobiliere.backend.identity.application.AccessControlService;
 import sn.gestionimmobiliere.backend.owner.application.OwnerProperties;
 
 @ExtendWith(MockitoExtension.class)
@@ -37,11 +38,12 @@ class BillingServiceTests {
 
 	@Mock RentChargeRepository charges;
 	@Mock PaymentRepository payments;
+	@Mock AccessControlService access;
 	private BillingService service;
 
 	@BeforeEach
 	void setUp() {
-		service = new BillingService(charges, payments, new OwnerProperties(ORGANIZATION_ID),
+		service = new BillingService(charges, payments, new OwnerProperties(ORGANIZATION_ID), access,
 				Clock.fixed(NOW, ZoneOffset.UTC));
 	}
 

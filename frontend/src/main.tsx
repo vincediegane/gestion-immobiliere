@@ -8,10 +8,10 @@ const theme = createTheme({
   palette: {
     mode: 'light',
     primary: {
-      main: '#00695c',
+      main: '#2563eb',
     },
     background: {
-      default: '#f4f7f6',
+      default: '#f6f8fb',
     },
   },
   typography: {

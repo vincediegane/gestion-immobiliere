@@ -15,6 +15,7 @@ public record PropertyResponse(
 		String description,
 		String address,
 		String city,
+		String imageUrl,
 		PropertyType type,
 		PropertyStatus status,
 		Instant createdAt,

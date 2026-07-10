@@ -29,6 +29,9 @@ public record UpdatePropertyRequest(
 		@Size(max = 120, message = "La ville ne doit pas depasser 120 caracteres")
 		String city,
 
+		@Size(max = 1000, message = "L'URL de l'image ne doit pas depasser 1000 caracteres")
+		String imageUrl,
+
 		@NotNull(message = "Le type de bien est obligatoire")
 		PropertyType type,
 

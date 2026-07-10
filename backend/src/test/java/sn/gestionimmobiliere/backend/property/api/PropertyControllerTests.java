@@ -73,7 +73,7 @@ class PropertyControllerTests {
 	@Test
 	void rejectsInvalidProperty() throws Exception {
 		CreatePropertyRequest request = new CreatePropertyRequest(
-				null, " ", null, " ", " ", null, null);
+				null, " ", null, " ", " ", null, null, null);
 
 		mockMvc.perform(post("/api/properties")
 				.contentType(MediaType.APPLICATION_JSON)
@@ -116,10 +116,10 @@ class PropertyControllerTests {
 	@Test
 	void updatesProperty() throws Exception {
 		UpdatePropertyRequest request = new UpdatePropertyRequest(
-				OWNER_ID, "Villa Ngor", null, "Route de Ngor", "Dakar", PropertyType.VILLA,
+				OWNER_ID, "Villa Ngor", null, "Route de Ngor", "Dakar", "https://example.com/villa.jpg", PropertyType.VILLA,
 				PropertyStatus.OCCUPIED);
 		PropertyResponse updated = new PropertyResponse(
-				PROPERTY_ID, OWNER_ID, "Villa Ngor", null, "Route de Ngor", "Dakar", PropertyType.VILLA,
+				PROPERTY_ID, OWNER_ID, "Villa Ngor", null, "Route de Ngor", "Dakar", "https://example.com/villa.jpg", PropertyType.VILLA,
 				PropertyStatus.OCCUPIED, CREATED_AT, CREATED_AT.plusSeconds(60));
 		when(propertyService.update(eq(PROPERTY_ID), any(UpdatePropertyRequest.class))).thenReturn(updated);
 
@@ -169,7 +169,7 @@ class PropertyControllerTests {
 
 	private CreatePropertyRequest createRequest() {
 		return new CreatePropertyRequest(
-				OWNER_ID, "Residence Teranga", "Immeuble R+4", "Almadies", "Dakar",
+				OWNER_ID, "Residence Teranga", "Immeuble R+4", "Almadies", "Dakar", "https://example.com/residence.jpg",
 				PropertyType.APARTMENT_BUILDING, PropertyStatus.AVAILABLE);
 	}
 
@@ -181,6 +181,7 @@ class PropertyControllerTests {
 				"Immeuble R+4",
 				"Almadies",
 				"Dakar",
+				"https://example.com/residence.jpg",
 				PropertyType.APARTMENT_BUILDING,
 				PropertyStatus.AVAILABLE,
 				CREATED_AT,

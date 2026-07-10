@@ -35,6 +35,9 @@ public class Property {
 	@Column(nullable = false, length = 120)
 	private String city;
 
+	@Column(name = "image_url", length = 1000)
+	private String imageUrl;
+
 	@Enumerated(EnumType.STRING)
 	@Column(nullable = false, length = 40)
 	private PropertyType type;
@@ -56,7 +59,7 @@ public class Property {
 	}
 
 	private Property(UUID id, UUID organizationId, UUID ownerId, String name, String description, String address,
-			String city, PropertyType type, PropertyStatus status, Instant createdAt) {
+			String city, String imageUrl, PropertyType type, PropertyStatus status, Instant createdAt) {
 		this.id = id;
 		this.organizationId = organizationId;
 		this.ownerId = ownerId;
@@ -64,6 +67,7 @@ public class Property {
 		this.description = description;
 		this.address = address;
 		this.city = city;
+		this.imageUrl = imageUrl;
 		this.type = type;
 		this.status = status;
 		this.createdAt = createdAt;
@@ -71,17 +75,19 @@ public class Property {
 	}
 
 	public static Property create(UUID id, UUID organizationId, UUID ownerId, String name, String description,
-			String address, String city, PropertyType type, PropertyStatus status, Instant createdAt) {
-		return new Property(id, organizationId, ownerId, name, description, address, city, type, status, createdAt);
+			String address, String city, String imageUrl, PropertyType type, PropertyStatus status, Instant createdAt) {
+		return new Property(id, organizationId, ownerId, name, description, address, city, imageUrl, type, status,
+				createdAt);
 	}
 
 	public void update(UUID ownerId, String name, String description, String address, String city, PropertyType type,
-			PropertyStatus status, Instant updatedAt) {
+			PropertyStatus status, String imageUrl, Instant updatedAt) {
 		this.ownerId = ownerId;
 		this.name = name;
 		this.description = description;
 		this.address = address;
 		this.city = city;
+		this.imageUrl = imageUrl;
 		this.type = type;
 		this.status = status;
 		this.updatedAt = updatedAt;
@@ -118,6 +124,10 @@ public class Property {
 
 	public String getCity() {
 		return city;
+	}
+
+	public String getImageUrl() {
+		return imageUrl;
 	}
 
 	public PropertyType getType() {
