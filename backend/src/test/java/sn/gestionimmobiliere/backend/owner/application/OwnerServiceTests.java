@@ -20,6 +20,7 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import sn.gestionimmobiliere.backend.identity.application.AccessControlService;
 import sn.gestionimmobiliere.backend.owner.api.CreateOwnerRequest;
 import sn.gestionimmobiliere.backend.owner.api.UpdateOwnerRequest;
 import sn.gestionimmobiliere.backend.owner.domain.Owner;
@@ -33,13 +34,15 @@ class OwnerServiceTests {
 
 	@Mock
 	private OwnerRepository ownerRepository;
+	@Mock
+	private AccessControlService access;
 
 	private OwnerService ownerService;
 
 	@BeforeEach
 	void setUp() {
 		Clock clock = Clock.fixed(NOW, ZoneOffset.UTC);
-		ownerService = new OwnerService(ownerRepository, new OwnerProperties(ORGANIZATION_ID), clock);
+		ownerService = new OwnerService(ownerRepository, new OwnerProperties(ORGANIZATION_ID), access, clock);
 	}
 
 	@Test

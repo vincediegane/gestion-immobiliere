@@ -1,0 +1,22 @@
+package sn.gestionimmobiliere.backend.identity.application;
+
+import java.util.Optional;
+
+public final class CurrentUserContext {
+	private static final ThreadLocal<CurrentUser> CURRENT = new ThreadLocal<>();
+
+	private CurrentUserContext() {
+	}
+
+	public static void set(CurrentUser user) {
+		CURRENT.set(user);
+	}
+
+	public static Optional<CurrentUser> current() {
+		return Optional.ofNullable(CURRENT.get());
+	}
+
+	public static void clear() {
+		CURRENT.remove();
+	}
+}

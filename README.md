@@ -6,9 +6,11 @@ L'application comprend :
 
 - backend Spring Boot 3 / Java 21 / Maven ;
 - frontend React / TypeScript / Vite / Material UI / Tailwind CSS ;
-- authentification JWT avec roles `ADMIN` et `GESTIONNAIRE` ;
+- authentification JWT avec roles plateforme, organisation, gestion, proprietaire et locataire ;
 - gestion des proprietaires, biens, unites et locataires ;
+- affichage visuel des biens avec image principale ;
 - gestion des baux et generation idempotente de toutes leurs echeances mensuelles manquantes, y compris le rattrapage des baux termines ;
+- gestion des documents rattaches aux contrats de bail par lien document ;
 - paiements partiels ou complets, verrouilles contre les depassements concurrents, avec cle d'idempotence stricte ;
 - preparation de relances WhatsApp sans envoi automatique ;
 - generation de quittances PDF pour les echeances soldees ;
@@ -49,10 +51,13 @@ Comptes de demonstration locaux apres application des migrations :
 
 | Role | Email | Mot de passe |
 |---|---|---|
-| ADMIN | `admin@gestion.local` | `Passer123` |
-| GESTIONNAIRE | `gestionnaire@gestion.local` | `Passer123` |
+| ORG_ADMIN | `admin@gestion.local` | `Passer123` |
+| MANAGER | `gestionnaire@gestion.local` | `Passer123` |
+| PLATFORM_SUPERADMIN | `superadmin@gestion.local` | `Passer123` |
+| OWNER | `mamadou.owner@gestion.local` | `Passer123` |
+| TENANT | `fatou.tenant@gestion.local` | `Passer123` |
 
-La migration `V7__seed_demo_data.sql` cree aussi un jeu de donnees fictif : 3 proprietaires, 3 biens, 4 unites, 3 locataires, 3 baux, 8 echeances, 6 paiements, 2 quittances et quelques relances preparees.
+La migration `V7__seed_demo_data.sql` cree aussi un jeu de donnees fictif : 3 proprietaires, 3 biens, 4 unites, 3 locataires, 3 baux, 8 echeances, 6 paiements, 2 quittances et quelques relances preparees. La migration `V8__professional_identity_scopes.sql` ajoute les profils professionnels et les comptes portail. La migration `V9__property_images_and_lease_documents.sql` ajoute les images de biens et les documents de contrats.
 
 Pour exposer temporairement PostgreSQL sur `localhost:5432` en developpement :
 
@@ -83,12 +88,13 @@ Principales familles d'endpoints :
 - `/api/auth/login` ;
 - `/api/owners`, `/api/properties`, `/api/units`, `/api/tenants` ;
 - `/api/leases` et `/api/leases/{id}/terminate` ;
+- `/api/leases/{id}/documents` et `/api/lease-documents/{id}` ;
 - `/api/rent-charges` et `/api/rent-charges/{id}/payments` ;
 - `/api/rent-charges/{id}/reminder-preview` ;
 - `/api/rent-charges/{id}/receipt` et `/api/receipts/{id}/pdf` ;
 - `/api/dashboard/summary`.
 
-Toutes les routes metier exigent `Authorization: Bearer <token>`. Les suppressions exigent le role `ADMIN`.
+Toutes les routes metier exigent `Authorization: Bearer <token>`. Les suppressions exigent le role `PLATFORM_SUPERADMIN`, `ORG_ADMIN` ou l'ancien role compatible `ADMIN`. Les roles `OWNER` et `TENANT` disposent d'acces en lecture scopes a leurs donnees, sans creation, modification ou suppression metier.
 
 Afficher les logs :
 
@@ -162,13 +168,15 @@ Variables Docker Compose disponibles :
 
 - `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_PORT` ;
 - `BACKEND_PORT` et `FRONTEND_PORT` ;
-- `DEFAULT_ORGANIZATION_ID`.
+- `DEFAULT_ORGANIZATION_ID` ;
 - `JWT_SECRET`, `JWT_VALIDITY_MINUTES` ;
 - `BOOTSTRAP_ADMIN_EMAIL`, `BOOTSTRAP_ADMIN_PASSWORD`.
 
 `DB_PASSWORD`, `JWT_SECRET`, `BOOTSTRAP_ADMIN_EMAIL` et `BOOTSTRAP_ADMIN_PASSWORD` sont obligatoires. Utiliser `.env.example` comme modele, sans committer le fichier `.env` reel.
 
 Les paiements exigent l'en-tete `Idempotency-Key` avec une valeur unique par tentative logique. Le rejeu de la meme cle retourne le paiement deja enregistre sans debiter une seconde fois.
+
+Les documents de contrat sont geres comme des metadonnees avec un champ `documentUrl`. Le MVP/V2 local ne stocke pas encore les fichiers binaires ; une integration stockage objet pourra remplacer ces liens en V2 avancee.
 
 `DEFAULT_ORGANIZATION_ID` fournit l'organisation initiale locale. Pour une requete authentifiee, l'organisation effective provient du claim JWT `organization_id`.
 

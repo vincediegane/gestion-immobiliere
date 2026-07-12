@@ -21,6 +21,10 @@ import sn.gestionimmobiliere.backend.billing.application.RentChargeNotFoundExcep
 import sn.gestionimmobiliere.backend.billing.application.PaymentConflictException;
 import sn.gestionimmobiliere.backend.lease.application.LeaseConflictException;
 import sn.gestionimmobiliere.backend.lease.application.LeaseNotFoundException;
+import sn.gestionimmobiliere.backend.identity.application.AccessDeniedBusinessException;
+import sn.gestionimmobiliere.backend.identity.application.DuplicateUserEmailException;
+import sn.gestionimmobiliere.backend.identity.application.UserNotFoundException;
+import sn.gestionimmobiliere.backend.document.application.LeaseDocumentNotFoundException;
 
 @RestControllerAdvice
 public class ApiExceptionHandler {
@@ -37,9 +41,14 @@ public class ApiExceptionHandler {
 	}
 
 	@ExceptionHandler({UnitNotFoundException.class, TenantNotFoundException.class, LeaseNotFoundException.class,
-			RentChargeNotFoundException.class})
+			RentChargeNotFoundException.class, LeaseDocumentNotFoundException.class})
 	ProblemDetail handleReferenceNotFound(RuntimeException exception) {
 		return problem(HttpStatus.NOT_FOUND, "resource-not-found", "Ressource introuvable", exception.getMessage());
+	}
+
+	@ExceptionHandler(UserNotFoundException.class)
+	ProblemDetail handleUserNotFound(UserNotFoundException exception) {
+		return problem(HttpStatus.NOT_FOUND, "user-not-found", "Utilisateur introuvable", exception.getMessage());
 	}
 
 	@ExceptionHandler({LeaseConflictException.class, PaymentConflictException.class, IllegalArgumentException.class})
@@ -52,9 +61,20 @@ public class ApiExceptionHandler {
 		return problem(HttpStatus.UNAUTHORIZED, "invalid-credentials", "Authentification refusee", "Identifiants invalides");
 	}
 
+	@ExceptionHandler(AccessDeniedBusinessException.class)
+	ProblemDetail handleAccessDenied(AccessDeniedBusinessException exception) {
+		return problem(HttpStatus.FORBIDDEN, "access-denied", "Acces refuse", exception.getMessage());
+	}
+
 	@ExceptionHandler(DuplicateOwnerEmailException.class)
 	ProblemDetail handleDuplicateOwnerEmail(DuplicateOwnerEmailException exception) {
 		return problem(HttpStatus.CONFLICT, "owner-email-conflict", "Adresse email deja utilisee",
+				exception.getMessage());
+	}
+
+	@ExceptionHandler(DuplicateUserEmailException.class)
+	ProblemDetail handleDuplicateUserEmail(DuplicateUserEmailException exception) {
+		return problem(HttpStatus.CONFLICT, "user-email-conflict", "Adresse email deja utilisee",
 				exception.getMessage());
 	}
 

@@ -21,6 +21,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.PageRequest;
 
+import sn.gestionimmobiliere.backend.identity.application.AccessControlService;
 import sn.gestionimmobiliere.backend.owner.application.OwnerNotFoundException;
 import sn.gestionimmobiliere.backend.owner.application.OwnerProperties;
 import sn.gestionimmobiliere.backend.owner.application.OwnerService;
@@ -44,6 +45,8 @@ class PropertyServiceTests {
 
 	@Mock
 	private OwnerService ownerService;
+	@Mock
+	private AccessControlService access;
 
 	private PropertyService propertyService;
 
@@ -53,6 +56,7 @@ class PropertyServiceTests {
 				propertyRepository,
 				ownerService,
 				new OwnerProperties(ORGANIZATION_ID),
+				access,
 				Clock.fixed(NOW, ZoneOffset.UTC));
 	}
 
@@ -60,6 +64,7 @@ class PropertyServiceTests {
 	void createsAndNormalizesPropertyForExistingOwner() {
 		CreatePropertyRequest request = new CreatePropertyRequest(
 				OWNER_ID, "  Residence Teranga  ", "  Immeuble R+4  ", "  Almadies  ", "  Dakar  ",
+				"  https://example.com/residence.jpg  ",
 				PropertyType.APARTMENT_BUILDING, PropertyStatus.AVAILABLE);
 		when(propertyRepository.saveAndFlush(any(Property.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
@@ -71,6 +76,7 @@ class PropertyServiceTests {
 		assertThat(response.description()).isEqualTo("Immeuble R+4");
 		assertThat(response.address()).isEqualTo("Almadies");
 		assertThat(response.city()).isEqualTo("Dakar");
+		assertThat(response.imageUrl()).isEqualTo("https://example.com/residence.jpg");
 		assertThat(response.createdAt()).isEqualTo(NOW);
 	}
 
@@ -102,7 +108,7 @@ class PropertyServiceTests {
 				.thenReturn(Optional.of(property));
 		when(propertyRepository.saveAndFlush(property)).thenReturn(property);
 		UpdatePropertyRequest request = new UpdatePropertyRequest(
-				newOwnerId, "Villa Ngor", null, "Route de Ngor", "Dakar", PropertyType.VILLA,
+				newOwnerId, "Villa Ngor", null, "Route de Ngor", "Dakar", "https://example.com/villa.jpg", PropertyType.VILLA,
 				PropertyStatus.OCCUPIED);
 
 		var response = propertyService.update(PROPERTY_ID, request);
@@ -141,13 +147,14 @@ class PropertyServiceTests {
 
 	private CreatePropertyRequest createRequest() {
 		return new CreatePropertyRequest(
-				OWNER_ID, "Residence Teranga", null, "Almadies", "Dakar",
+				OWNER_ID, "Residence Teranga", null, "Almadies", "Dakar", null,
 				PropertyType.APARTMENT_BUILDING, PropertyStatus.AVAILABLE);
 	}
 
 	private Property property() {
 		return Property.create(
 				PROPERTY_ID, ORGANIZATION_ID, OWNER_ID, "Residence Teranga", null, "Almadies", "Dakar",
+				null,
 				PropertyType.APARTMENT_BUILDING, PropertyStatus.AVAILABLE, NOW.minusSeconds(60));
 	}
 }

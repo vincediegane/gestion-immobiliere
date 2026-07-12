@@ -9,6 +9,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import sn.gestionimmobiliere.backend.identity.application.AccessControlService;
 import sn.gestionimmobiliere.backend.owner.application.OwnerProperties;
 import sn.gestionimmobiliere.backend.owner.application.OwnerService;
 import sn.gestionimmobiliere.backend.property.api.CreatePropertyRequest;
@@ -23,18 +24,21 @@ public class PropertyService {
 	private final PropertyRepository propertyRepository;
 	private final OwnerService ownerService;
 	private final OwnerProperties ownerProperties;
+	private final AccessControlService access;
 	private final Clock clock;
 
 	public PropertyService(PropertyRepository propertyRepository, OwnerService ownerService,
-			OwnerProperties ownerProperties, Clock clock) {
+			OwnerProperties ownerProperties, AccessControlService access, Clock clock) {
 		this.propertyRepository = propertyRepository;
 		this.ownerService = ownerService;
 		this.ownerProperties = ownerProperties;
+		this.access = access;
 		this.clock = clock;
 	}
 
 	@Transactional
 	public PropertyResponse create(CreatePropertyRequest request) {
+		access.requireOrganizationWideAccess();
 		ownerService.findById(request.ownerId());
 		Instant now = clock.instant();
 		Property property = Property.create(
@@ -45,6 +49,7 @@ public class PropertyService {
 				normalizeOptional(request.description()),
 				normalizeRequired(request.address()),
 				normalizeRequired(request.city()),
+				normalizeOptional(request.imageUrl()),
 				request.type(),
 				request.status(),
 				now);
@@ -54,6 +59,15 @@ public class PropertyService {
 
 	@Transactional(readOnly = true)
 	public Page<PropertyResponse> findAll(Pageable pageable) {
+		if (access.isOwnerPortal()) {
+			return propertyRepository
+					.findAllByOwnerIdAndOrganizationIdAndDeletedAtIsNull(
+							access.requiredOwnerId(), ownerProperties.organizationId(), pageable)
+					.map(this::toResponse);
+		}
+		if (access.isTenantPortal()) {
+			return Page.empty(pageable);
+		}
 		return propertyRepository
 				.findAllByOrganizationIdAndDeletedAtIsNull(ownerProperties.organizationId(), pageable)
 				.map(this::toResponse);
@@ -66,6 +80,12 @@ public class PropertyService {
 
 	@Transactional(readOnly = true)
 	public Page<PropertyResponse> findByOwnerId(UUID ownerId, Pageable pageable) {
+		if (access.isOwnerPortal() && !access.requiredOwnerId().equals(ownerId)) {
+			return Page.empty(pageable);
+		}
+		if (access.isTenantPortal()) {
+			return Page.empty(pageable);
+		}
 		ownerService.findById(ownerId);
 		return propertyRepository
 				.findAllByOwnerIdAndOrganizationIdAndDeletedAtIsNull(
@@ -75,6 +95,7 @@ public class PropertyService {
 
 	@Transactional
 	public PropertyResponse update(UUID id, UpdatePropertyRequest request) {
+		access.requireOrganizationWideAccess();
 		Property property = findActiveProperty(id);
 		ownerService.findById(request.ownerId());
 		property.update(
@@ -85,6 +106,7 @@ public class PropertyService {
 				normalizeRequired(request.city()),
 				request.type(),
 				request.status(),
+				normalizeOptional(request.imageUrl()),
 				clock.instant());
 
 		return toResponse(propertyRepository.saveAndFlush(property));
@@ -92,12 +114,22 @@ public class PropertyService {
 
 	@Transactional
 	public void delete(UUID id) {
+		access.requireOrganizationWideAccess();
 		Property property = findActiveProperty(id);
 		property.archive(clock.instant());
 		propertyRepository.save(property);
 	}
 
 	private Property findActiveProperty(UUID id) {
+		if (access.isOwnerPortal()) {
+			return propertyRepository
+					.findByIdAndOrganizationIdAndOwnerIdAndDeletedAtIsNull(
+							id, ownerProperties.organizationId(), access.requiredOwnerId())
+					.orElseThrow(() -> new PropertyNotFoundException(id));
+		}
+		if (access.isTenantPortal()) {
+			throw new PropertyNotFoundException(id);
+		}
 		return propertyRepository
 				.findByIdAndOrganizationIdAndDeletedAtIsNull(id, ownerProperties.organizationId())
 				.orElseThrow(() -> new PropertyNotFoundException(id));
@@ -111,6 +143,7 @@ public class PropertyService {
 				property.getDescription(),
 				property.getAddress(),
 				property.getCity(),
+				property.getImageUrl(),
 				property.getType(),
 				property.getStatus(),
 				property.getCreatedAt(),

@@ -18,5 +18,9 @@ public interface PropertyRepository extends JpaRepository<Property, UUID> {
 
 	Optional<Property> findByIdAndOrganizationIdAndDeletedAtIsNull(UUID id, UUID organizationId);
 
+	Optional<Property> findByIdAndOrganizationIdAndOwnerIdAndDeletedAtIsNull(UUID id, UUID organizationId, UUID ownerId);
+
 	long countByOrganizationIdAndDeletedAtIsNull(UUID organizationId);
+
+	long countByOrganizationIdAndOwnerIdAndDeletedAtIsNull(UUID organizationId, UUID ownerId);
 }
